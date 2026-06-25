@@ -3,3 +3,9 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# raw real cover art make_hero.py composites into the generated hero
+# graphic - keep the source images out of the repo, not just the audio
+assets/billie.png
+assets/rick.png
+assets/make_hero.py

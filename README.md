@@ -8,6 +8,8 @@ Takes two songs — a **carrier** (what actually plays out loud) and a
 **target** (what you want Shazam to think it's hearing) — and produces one
 audio file that sounds like the carrier but gets identified as the target.
 
+![Carrier and target going in, one spoofed file coming out](assets/hero_carrier_to_target.png)
+
 This started as a question about how robust Shazam's fingerprinting
 actually is, and turned into attacking the real fingerprint extraction
 code the app runs (not a guess at the algorithm, the actual compiled
@@ -17,8 +19,6 @@ extension).
 > Only use this on audio you own or have explicit rights to test with. This
 > is a research/educational tool for probing acoustic fingerprinting, not
 > something to point at content you don't have rights to.
-
-![Pipeline overview](plots/00_pipeline_overview.png)
 
 ## Contents
 

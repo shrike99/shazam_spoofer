@@ -1,0 +1,22 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "spoof.py (carrier/target/plots/verbose)",
+            "type": "debugpy",
+            "request": "launch",
+            "python": "/usr/local/bin/python3.11",
+            "program": "${workspaceFolder}/spoof.py",
+            "args": [
+                "--carrier", "carrier.mp3",
+                "--target", "target.mp3",
+                "--out", "spoofed.wav",
+                "--plots",
+                // "--verbose"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}

@@ -70,7 +70,7 @@ So the tool:
 1. Reads the carrier's coordinate list (its real fingerprint).
 2. Erases just those coordinates from the carrier. Nothing else, so it
    still sounds almost the same but the fingerprint is gone.
-3. Stamps in the target's coordinates instead, as tiny synthesized beeps
+3. Stamps in the target's coordinates instead, as tiny synthesised beeps
    placed at exactly the right spots.
 4. Repeats 2-3 across the whole file in ~10s tiles, because that's the
    only amount of audio Shazam's extractor ever looks at in one go.
@@ -113,8 +113,8 @@ more on that in the [FAQ](#can-the-injected-noises-be-made-quieter).
 Second thing that matters: Shazam doesn't look at the whole sky, just one
 patch of it. The actual on-device code — a compiled Rust extension,
 `shazamio_core`, not the pure-Python reimplementation some other tools
-assume exists — only ever analyzes a fixed ~10-second window. For a file,
-it centers that window in the middle of the duration; it never starts from
+assume exists — only ever analyses a fixed ~10-second window. For a file,
+it centres that window in the middle of the duration; it never starts from
 0. Found this empirically, by muting different chunks of a test file and
 watching which mutes did or didn't kill the signature. For a phone
 listening live, the "file" is just whatever's currently in the mic buffer,
@@ -137,7 +137,7 @@ sound anything like the carrier anymore. Instead:
    feet away it still looks like the same sky.
 2. **Stamp the target's stars in at the same coordinates.** A faint dot at
    every (time, frequency) spot where the target has a star, drawn fresh
-   each time with a tiny stylus — a synthesized tone, never a cut-and-paste
+   each time with a tiny stylus — a synthesised tone, never a cut-and-paste
    of the target's actual audio.
 3. **Do it on every page, not just one.** The recognizer only ever looks at
    one ~10-second patch at a time and you don't get to pick which one, so
@@ -160,7 +160,7 @@ treats its output as fact rather than estimate. It's deliberately tiny.
 Two different things happened with `shazamio_core`, and it's worth keeping
 them separate:
 
-- **One-time calibration.** The window-centering behavior (`analysis_
+- **One-time calibration.** The window-centring behaviour (`analysis_
   window`), the exact STFT grid (`FFT_SIZE`/`HOP_SIZE`/`SAMPLE_RATE` in
   `spoof.py`), and the 0.056s reporting delay (`REPORT_DELAY_S`) were each
   figured out once, by experiment, and are now just hardcoded constants.
@@ -194,7 +194,7 @@ them separate:
 SEGMENT_DURATION_S = 10.0
 ```
 
-The window length `shazamio_core.Recognizer` analyzes. Everything in
+The window length `shazamio_core.Recognizer` analyses. Everything in
 `spoof.py` about tiles being exactly 10 seconds traces back to this one
 number matching the real client's own default.
 
@@ -206,15 +206,15 @@ def analysis_window(duration_s, segment_s=SEGMENT_DURATION_S):
     return start, start + segment_s
 ```
 
-One line of actual math: center a `segment_s`-long window inside
+One line of actual maths: centre a `segment_s`-long window inside
 `duration_s`. `max(0.0, ...)` clamps it so a file shorter than 10s doesn't
 get a negative start — it just gets a window starting at 0 instead (and
 running past the file's own end, since the function doesn't clamp the
-upper bound; the real client handles that internally by analyzing what
-audio it has). This isn't a guess at the encoder's behavior — it was
+upper bound; the real client handles that internally by analysing what
+audio it has). This isn't a guess at the encoder's behaviour — it was
 reverse-engineered by muting different time ranges of a test file and
 watching which mutes killed the returned signature and which didn't. Only
-mutes inside this centered window had any effect.
+mutes inside this centred window had any effect.
 
 ### `Peak` and `_decode_signature(sig)`
 
@@ -247,7 +247,7 @@ internally). The decoded message groups peaks by frequency band
 (`frequency_band_to_sound_peaks` is a dict keyed by a band enum), and this
 function just flattens that grouping into one list of `Peak` objects with
 the four fields everything downstream actually needs: which `band`, what
-time (`sec`, relative to the *start of the analyzed window*, not the
+time (`sec`, relative to the *start of the analysed window*, not the
 file), what `hz`, and how loud (`mag`, unused by the attack itself but
 available for inspection).
 
@@ -284,26 +284,26 @@ Field by field:
   sub-bass tends to be broad/smooth rather than spiky enough to produce
   local maxima.
 - **`sec`** — the peak's time **relative to the start of whichever ~10s
-  window the recognizer actually analyzed**, *not* absolute file time. For
-  a file longer than 10s, that's `analysis_window(duration)`'s centered
+  window the recognizer actually analysed**, *not* absolute file time. For
+  a file longer than 10s, that's `analysis_window(duration)`'s centred
   window — so a peak at `sec: 9.152` for a file whose window starts at
   `2.26s` is really at `11.41s` in the original file. Every place `sec`
   gets used in `spoof.py` (suppression, injection placement, the plots)
   has to add the right window/tile start offset first — this field alone,
   on its own, is meaningless without knowing which window it came from.
-- **`hz`** — the peak's frequency, quantized to the STFT's bin width
+- **`hz`** — the peak's frequency, quantised to the STFT's bin width
   (7.8125Hz at this FFT size) — every value you see is an integer multiple
   of `7.8125`, which is why they look like `311.6455078125` rather than a
   round number.
 - **`mag`** — the peak's loudness as the encoder computed it internally
-  (a relative magnitude, not dB or a normalized amplitude). Decoded and
+  (a relative magnitude, not dB or a normalised amplitude). Decoded and
   available for inspection, but **not used anywhere in `spoof.py`** —
   `synthesize_target_bursts` makes every injected burst equally loud
   relative to its own cell via one global `--gain`, regardless of how
   loud the original peak was.
 
 This list — the whole thing, every band — is the literal star chart
-`synthesize_target_bursts()` reproduces: one synthesized tone gets stamped
+`synthesize_target_bursts()` reproduces: one synthesised tone gets stamped
 at each `(hz, sec)` coordinate here, in every tile.
 
 ### `get_peaks_async(path, segment_duration_seconds=None)` / `get_peaks(path, **kwargs)`
@@ -324,7 +324,7 @@ def get_peaks(path, **kwargs):
 
 `shazamio_core.Recognizer()` is the actual compiled engine — the same one
 `shazamio.Shazam.recognize()` constructs internally. `recognize_path()`
-reads the file, resamples/normalizes it, runs the STFT + peak-picking +
+reads the file, resamples/normalises it, runs the STFT + peak-picking +
 signature-building pipeline, and returns the signature — all on-device,
 **no network call**. `options` only gets built if the caller explicitly
 overrides the window length; otherwise the Rust side uses its own default
@@ -394,7 +394,7 @@ trick with different `a`/`ref` pairs.
 ### `if __name__ == '__main__':` block
 
 A standalone CLI: `python3.11 peaks.py somefile.mp3` prints the file's
-duration, where the real client would center its analysis window, the
+duration, where the real client would centre its analysis window, the
 total peak count, and a per-band breakdown. Useful for sanity-checking a
 single file's real fingerprint without running the whole spoofing
 pipeline — e.g. confirming the 3500-5500Hz band isn't suspiciously empty
@@ -462,7 +462,7 @@ def save_wav(samples, path):
     float_to_segment(samples).export(path, format='wav')
 ```
 
-The inverse of `load_16k_float`'s normalization step: float `[-1,1]` back
+The inverse of `load_16k_float`'s normalisation step: float `[-1,1]` back
 to int16 PCM (`np.clip` guards against tiny floating-point overshoot past
 ±1.0 turning into integer wraparound), wrapped in a mono 16kHz
 `AudioSegment`, exported to disk. Used both for the final `--out` file and
@@ -518,12 +518,12 @@ def get_chunks_peaks(path, spans):
 
 This answers a specific question: "what does the real recognizer think of
 *this particular ~10s region* of a longer file, on its own?" `recognize()`
-always centers its analysis on whatever duration it's handed — so to see
+always centres its analysis on whatever duration it's handed — so to see
 region `[start_s, end_s)` of the carrier in isolation rather than as part
 of the whole file, that region has to be cut into its *own* clip first
 (`audio[start_ms:end_ms]`, pydub slicing is millisecond-indexed, hence the
 `*1000`). Because each `span` here is exactly `period_s` (10s) long, that
-clip's own centered window covers the *entire* clip — so the peaks
+clip's own centred window covers the *entire* clip — so the peaks
 returned really are "what the real client sees for this tile," not an
 approximation. `spoof.py` calls this once with every tile's span in one
 batched list, rather than once per tile.
@@ -554,7 +554,7 @@ anchored at `anchor_s` and walking outward in both directions:
   long as it's still `>= 0` (the `-1e-6` is float-rounding slack, not a
   real negative tolerance). It does **not** add a short leftover tile if
   the last step would go negative — that's the "whatever's left over stays
-  untouched" behavior.
+  untouched" behaviour.
 - The second `while` loop walks forward the same way, but only adds a
   start if a *full* tile (`cursor_s + period_s`) still fits inside
   `duration_s` — so the leftover at the far end is also left bare rather
@@ -726,13 +726,13 @@ secs = np.array([p.sec for p in target_peaks], dtype=np.float64)
 tones = np.sin(2 * np.pi * np.outer(hz_values, t_axis)) * window
 ```
 
-Built once, vectorized: `np.outer(hz_values, t_axis)` is an
+Built once, vectorised: `np.outer(hz_values, t_axis)` is an
 `(n_peaks, burst_len)` matrix where row `i` is `hz_values[i] * t_axis`;
 `sin(2*pi * that)` turns every row into a pure sine at that peak's own
 frequency, and multiplying by `window` applies the same Hann taper to every
 row at once. A peak's tone depends only on its own `hz`, not on which tile
 it gets stamped into — so this builds every distinct tone exactly once and
-every tile below just reuses a row of `tones`, instead of resynthesizing
+every tile below just reuses a row of `tones`, instead of resynthesising
 `sin()` from scratch once per peak *per tile*.
 
 ```python
@@ -768,7 +768,7 @@ if peak_amp > 0:
 return y_injected
 ```
 
-All bursts across the whole file get peak-normalized together as one
+All bursts across the whole file get peak-normalised together as one
 batch, then scaled to `gain` (an int16-scale number, default 32000) and
 divided by `32768.0` to land back in the float `[-1,1]` domain everything
 else works in. Because this is **one global scale for every burst**, the
@@ -821,8 +821,8 @@ of them private — leading underscore, only called from `run()`) means
 What each stage does:
 
 - **`_load_carrier_and_target(args)`** — `load_16k_float` on both files.
-  Both decoded/normalized identically.
-- **analysis windows** — where the real client would center its ~10s
+  Both decoded/normalised identically.
+- **analysis windows** — where the real client would centre its ~10s
   window for each file's own duration, straight from `analysis_window()`.
   The carrier one feeds tile-grid anchoring next; the target one is purely
   informational (it tells you which slice of the target file
@@ -851,7 +851,7 @@ What each stage does:
 - **`_measure_suppression(y_carrier, y_suppressed, tiles)`** — crops each
   tile out of the carrier before and after suppression, re-runs the real
   recognizer on every suppressed tile to confirm the original carrier
-  peaks are actually gone (not assumed gone because the math says so), and
+  peaks are actually gone (not assumed gone because the maths says so), and
   measures how much loudness survived. Returns one `SuppressionResult` per
   tile.
 - **injection** — `synthesize_target_bursts`, one placement offset per
@@ -937,7 +937,7 @@ that's entirely `report.py`'s job.
 produce the exact same `spoofed.wav` with this entire module deleted. What
 it does:
 
-- **`Logger`** — a small class wrapping `print()` with timestamps, color,
+- **`Logger`** — a small class wrapping `print()` with timestamps, colour,
   section headers, and progress bars, gated by a single `enabled` flag that
   `render()` sets from `--verbose`. `_force_log()` is a context manager
   that temporarily re-enables it regardless of `--verbose`, used around the
@@ -984,7 +984,7 @@ gain, notch radius, average target/carrier overlap). Read this first.
 ![00 pipeline overview](plots/00_pipeline_overview.png)
 
 **`01_timeline_and_tile_grid.png`** — two timeline bars. Top is the
-carrier: colored blocks for every tile, nothing else. Any gap between the
+carrier: coloured blocks for every tile, nothing else. Any gap between the
 blocks and the bar's edges is carrier audio that's completely untouched —
 this is the plot that makes the "why does it only start partway in" thing
 from the FAQ obvious, and the one to check after switching
@@ -994,7 +994,7 @@ slice of the target whose real peaks get reproduced.
 ![01 timeline and tile grid](plots/01_timeline_and_tile_grid.png)
 
 **`02_target_real_fingerprint.png`** — the target's spectrogram with its
-real peaks scattered on top, colored by band. The literal ground-truth
+real peaks scattered on top, coloured by band. The literal ground-truth
 star chart everything else is trying to recreate. If it looks sparse,
 that's just what the target sounds like to Shazam.
 
@@ -1034,9 +1034,9 @@ later reported at.
 
 ![05 injection](plots/05_injection.png)
 
-**`05b_injection_mechanism.png`** — one synthesized burst, zoomed in: its
+**`05b_injection_mechanism.png`** — one synthesised burst, zoomed in: its
 waveform in time (with the placed-time vs. reported-time gap drawn as an
-arrow, labeled with the measured `report_delay_s` offset) and its own
+arrow, labelled with the measured `report_delay_s` offset) and its own
 spectrum (with a line at the target's exact `hz`, showing the burst's
 frequency lands on it precisely).
 
@@ -1116,7 +1116,7 @@ whatever's left in that cell after suppression zeroed the carrier's own
 peak there. That's real headroom, in principle.
 
 In practice this codebase uses one global `--gain` for every burst in the
-file, normalized together before scaling (see `synthesize_target_bursts`
+file, normalised together before scaling (see `synthesize_target_bursts`
 above), so the quietest burst ends up exactly as loud relative to its own
 cell as the loudest one. Empirically, going below about `--gain 8000`
 (roughly 24% of full scale) on tested pairs starts producing an
@@ -1180,8 +1180,8 @@ offset — probably from internal buffering in the encoder.
 cancel it out — see the function's walkthrough above.
 
 **Will this break if Shazam changes their algorithm?**
-Maybe — the ground truth here is tied to the specific behavior of the
-installed `shazamio_core` build (window length, centering, the 0.056s
+Maybe — the ground truth here is tied to the specific behaviour of the
+installed `shazamio_core` build (window length, centring, the 0.056s
 delay, band definitions). If any of that changes server- or client-side,
 the tuned constants would need re-measuring, though the overall approach —
 find real peaks, suppress them, inject target peaks, tile across the real
@@ -1198,7 +1198,7 @@ about as loud as, or louder than, the carrier itself.
 
 - **Spectrogram** — audio as (time, frequency, energy); the image version
   of a sound.
-- **STFT** — the math that turns a waveform into a spectrogram: cut it into
+- **STFT** — the maths that turns a waveform into a spectrogram: cut it into
   short overlapping windows, Fourier-transform each, stack the results.
 - **ISTFT** — the inverse, turns a spectrogram back into a waveform.
 - **Bin** — one frequency row of a spectrogram. At 16kHz / 2048-point FFT,
@@ -1214,7 +1214,7 @@ about as loud as, or louder than, the carrier itself.
   own.
 - **Suppression** — zeroing the carrier's own peaks so they stop getting
   detected.
-- **Injection** — adding synthesized tones at the target's coordinates so
+- **Injection** — adding synthesised tones at the target's coordinates so
   they start getting detected instead.
 
 ## Limitations

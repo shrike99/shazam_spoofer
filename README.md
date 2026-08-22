@@ -27,7 +27,7 @@ extension).
 - [The short version](#the-short-version)
 - [How Shazam actually works](#how-shazam-actually-works)
 - [The attack itself](#the-attack-itself)
-- [`peaks.py`: the ground-truth module, function by function](#peakspy-the-ground-truth-module-function-by-function)
+- [`peaks.py`: the "reference" module, function by function](#peakspy-the-reference-module-function-by-function)
 - [`spoof.py`: the algorithm, function by function](#spoofpy-the-algorithm-function-by-function)
 - [`report.py`: narration and plots](#reportpy-narration-and-plots)
 - [What the plots show](#what-the-plots-show)
@@ -149,7 +149,7 @@ the page is tiling. Each one's a real, separate stage in `spoof.py`.
 
 ---
 
-## `peaks.py`: the ground-truth module, function by function
+## `peaks.py`: the reference module, function by function
 
 Everything downstream trusts `peaks.py` completely. It's the only module
 that talks to the real fingerprinting engine, and every other module
@@ -386,7 +386,7 @@ that are "the same point, modulo jitter" land in the same bucket and
 compare equal as a `(band, hz_bucket, sec_bucket)` tuple. `overlap` then
 just does a set intersection: how many of `a_peaks`'s buckets are also
 present in `ref_peaks`, out of how many `a_peaks` has total. This is the
-one function every ground-truth check in `spoof.py` and `report.py` goes
+one function every reference check in `spoof.py` and `report.py` goes
 through: "did the carrier's peaks survive suppression," "did the target's
 peaks show up after injection," all of it is this same set-intersection
 trick with different `a`/`ref` pairs.
@@ -831,7 +831,7 @@ What each stage does:
   `start` mode, the carrier's own real analysis window start for `center`
   mode. Feeds straight into `build_tile_grid`.
 - **`_fingerprint_target(args)`**: `get_peaks(args.target)`. The target's
-  real fingerprint, ground truth, straight from the Rust recognizer. This
+  real fingerprint, used as a reference, straight from the Rust recognizer. This
   is the one and only place target audio gets read by the real
   recognizer; everything injected later comes from this list of peaks,
   never from the target's waveform.
@@ -994,7 +994,7 @@ slice of the target whose real peaks get reproduced.
 ![01 timeline and tile grid](plots/01_timeline_and_tile_grid.png)
 
 **`02_target_real_fingerprint.png`**: the target's spectrogram with its
-real peaks scattered on top, coloured by band. The literal ground-truth
+real peaks scattered on top, coloured by band. The literal
 star chart everything else is trying to recreate. If it looks sparse,
 that's just what the target sounds like to Shazam.
 
@@ -1062,7 +1062,7 @@ loud the attack is relative to the song hiding it.
 | File | What it does |
 |---|---|
 | `spoof.py` | The algorithm. Audio I/O, STFT/ISTFT, tiling, suppression, injection. No printing, no plotting, no network. |
-| `peaks.py` | Ground truth: wraps the real compiled `shazamio_core` recognizer and decodes the exact signature it produces. |
+| `peaks.py` | Wraps the real compiled `shazamio_core` recognizer and decodes the exact signature it produces. |
 | `report.py` | Everything that isn't the algorithm: console output, the diagnostic plots, the optional live-API check. |
 
 The split's deliberate: `spoof.py` is "what the attack actually does,"
@@ -1086,7 +1086,7 @@ python3.11 spoof.py --carrier carrier.mp3 --target target.mp3 --out spoofed.wav
 | `--notch-floor` | `0.0` | Gain inside a notch. Has to stay `0.0`. Partial attenuation doesn't stop the same sample from being the local max, so the peak just comes back. |
 | `--notch-time-radius-s` | `0.10` | How much time around each carrier peak gets zeroed. Smaller leaves more of the carrier audible but risks not fully killing the peak. |
 | `--gain` | `32000` | Injected burst amplitude (int16 scale). Lower is quieter, but below ~8000 on tested pairs the signature gets ambiguous and can resolve to a random unrelated track instead. |
-| `--period-s` | `10.0` | Tile length in seconds. Matches the real client's window. Change this and the "10s slice = its own full window" ground-truth trick stops holding. |
+| `--period-s` | `10.0` | Tile length in seconds. Matches the real client's window. Change this and the "10s slice = its own full window" trick stops holding. |
 | `--tile-anchor` | `start` | `start` anchors tile 0 at exactly `[0, period_s]`, so a live phone listening from the start of playback is never caught by an untouched leading sliver. Only one leftover gap remains, at the very end. `center` instead anchors on the one verified whole-file `recognize()` window, guaranteeing that window falls inside one tile, at the cost of leaving up to `period_s` of untouched carrier at **both** ends on short files. |
 | `--live-test` | off | Hits the real Shazam API for the whole file and every tile. Rate-limited, the only non-local step. |
 
@@ -1165,7 +1165,7 @@ Because shazamio's own pure-Python version (`algorithm.py`) has a dead
 branch (`elif 5500 < hz <= 5500`, which can never be true) that silently
 drops the whole 3500-5500Hz band, about 38% of a typical track's peaks.
 An earlier version of this project tuned against that broken model, got
-"100%" reproduction against its own wrong ground truth, and still got zero
+"100%" reproduction against its own incorrect reference extraction, and still got zero
 real matches. `shazamio.recognize()` doesn't call that Python code at all.
 It calls the compiled `shazamio_core` extension. `peaks.py` taps that
 real path directly so every number in this project reflects what Shazam's
@@ -1180,7 +1180,7 @@ offset, probably from internal buffering in the encoder.
 cancel it out. See the function's walkthrough above.
 
 **Will this break if Shazam changes their algorithm?**
-Maybe. The ground truth here is tied to the specific behaviour of the
+Maybe. The peaks here are tied to the specific behaviour of the
 installed `shazamio_core` build (window length, centring, the 0.056s
 delay, band definitions). If any of that changes server- or client-side,
 the tuned constants would need re-measuring, though the overall approach
